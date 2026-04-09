@@ -85,6 +85,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "site_ayarları.context.menu",  # Her template'de `menus` değişkenini kullanılabilir hale getirir
                 "site_ayarları.context.site_settings",  # Her template'de `site_settings` değişkenini kullanılabilir hale getirir
                 "site_ayarları.context.site_structured_data",  # Her template'de `site_structured_data` değişkenini kullanılabilir hale getirir
                 "site_ayarları.context.site_categories",  # Her template'de `site_categories` değişkenini kullanılabilir hale getirir

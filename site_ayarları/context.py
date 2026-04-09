@@ -5,6 +5,15 @@ from site_ayarları.models import SiteSettings
 from pages.models import Category, News, NewsImage
 
 
+
+
+def menu(request):
+    menus = Category.objects.filter(parent__isnull=True).prefetch_related("children")
+    
+    return {"menus": menus}
+            
+
+
 # Site ayarlarını önbelleğe alarak tüm şablonlarda kullanılabilir hale getirir
 def site_settings(request):
     settings_obj = cache.get("site_settings")

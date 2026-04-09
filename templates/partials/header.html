@@ -97,39 +97,17 @@
                                 </div>
                  {% comment %} -----  Menü Alanı --- {% endcomment %}
                                 <div class="col-lg-8 d-none d-lg-block position-static min-height-none">
-                                    <div class="ne-main-menu">
-                                        <nav id="dropdown">
-                                            <ul>
-                                                <li class="active">
-                                                    <a href="#">Home</a>
-                                                    <ul class="ne-dropdown-menu">
-                                                        <li>
-                                                            <a href="index-2.html">Home 1</a>
-                                                        </li>
-                                                        <li>
-                                                            <a href="index2.html">Home 2</a>
-                                                        </li>
-                                                        <li>
-                                                            <a href="index3.html">Home 3</a>
-                                                        </li>
-                                                        <li>
-                                                            <a href="index4.html">Home 4</a>
-                                                        </li>
-                                                        <li>
-                                                            <a href="index5.html">Home 5</a>
-                                                        </li>
-                                                        <li>
-                                                            <a href="index6.html">Home 6</a>
-                                                        </li>
-                                                        <li class="active">
-                                                            <a href="index7.html">Home 7</a>
-                                                        </li>
-                                                    </ul>
+                                    <div class="ne-main-menu nav-item dropdown-hover">
+                                        <nav id="dropdown " class="ne-main-menu dropdown-hover">
+                                            <ul class="nav-menu">
+                                                <li class="nav-item {% if '/' == request.path %}  active{% endif %}" >
+                                                    <a class="nav-link " href="/">Anasayfa</a>
+                                                    
                                                 </li>
-                                                
-                                                
-                                               
-                                              
+                                                                                                                                     {% for menu in menus %}
+                                                                                                                                         {% include "partials/menu_alt.html" with  item=menu %}
+                                                                                                                                     {% endfor %}
+                                        
                                             </ul>
                                         </nav>
                                     </div>

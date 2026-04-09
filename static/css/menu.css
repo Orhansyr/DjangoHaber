@@ -1,0 +1,32 @@
+
+/* Multi-level dropdown stilleri */
+.dropdown-menu {
+    background-color: #343a40; /* koyu gri arka plan */
+    border: none;
+}
+
+.dropdown-menu a {
+    color: #fff !important; /* beyaz yazı */
+}
+
+.dropdown-menu a:hover {
+    background-color: #495057; /* hover için biraz daha açık gri */
+    color: #fff !important;
+}
+
+/* Alt menülerin konumu */
+.dropdown-menu .dropdown-menu {
+    margin-left: 0.1rem;
+    left: 100%;
+    top: 0;
+    position: absolute;
+    display: none;
+}
+
+.dropdown-menu > .dropdown-hover:hover > .dropdown-menu {
+    display: block;
+}
+
+.dropdown-hover {
+    position: relative;
+}
