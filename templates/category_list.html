@@ -1,0 +1,174 @@
+{% extends "partials/base.html" %}
+{% load static %}
+{% load thumbnail %}
+ 
+{% block content %}
+            <style>
+                .category-news-grid .category-news-col {
+                    display: flex;
+                }
+
+                .category-news-grid .category-news-card {
+                    display: flex;
+                    flex-direction: column;
+                    width: 100%;
+                    height: 100%;
+                }
+
+                .category-news-grid .category-news-media {
+                    height: 206px;
+                    overflow: hidden;
+                }
+
+                .category-news-grid .category-news-media.img-overlay-hover:before,
+                .category-news-grid .category-news-media.img-overlay-hover:after {
+                    pointer-events: none;
+                }
+
+                .category-news-grid .category-news-media .category-news-link {
+                    position: relative;
+                    z-index: 2;
+                    display: block;
+                    width: 100%;
+                    height: 100%;
+                }
+
+                .category-news-grid .category-news-media img,
+                .category-news-grid .category-news-media iframe,
+                .category-news-grid .category-news-media video {
+                    width: 100%;
+                    height: 100%;
+                    display: block;
+                }
+
+                .category-news-grid .category-news-media img,
+                .category-news-grid .category-news-media video {
+                    object-fit: cover;
+                }
+
+                .category-news-grid .category-news-title {
+                    line-height: 1.35;
+                    min-height: calc(1.35em * 2);
+                }
+
+                .category-news-grid .category-news-title a {
+                    display: -webkit-box;
+                    -webkit-line-clamp: 2;
+                    -webkit-box-orient: vertical;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    word-break: break-word;
+                }
+            </style>
+           <section class="container">
+                <div class="bg-body-color ml-15 pr-15 mb-10 mt-10">
+                    <div class="row no-gutters d-flex align-items-center">
+                        <div class="col-lg-2 col-md-3 col-sm-4 col-5">
+                            <div class="topic-box">Diğer Haberler</div>
+                        </div>
+                        <div class="col-lg-10 col-md-9 col-sm-8 col-7">
+                            <div class="feeding-text-light2">
+                                
+                                <ol id="sample" class="ticker">
+                                    {% for haber in benzer_haberler %}
+                                    <li>
+                                        <a href="{{ haber.get_absolute_url }}">{{ haber.name }}</a>
+                                    </li>
+                                    {% endfor %}
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="breadcrumbs-area" style="background-image: url('{% static "img/banner/breadcrumbs-banner.jpg" %}');">
+                <div class="container">
+                    <div class="breadcrumbs-content">
+                        <h1>{{ category.name }} Haberleri</h1>
+                        <ul>
+                            <li>
+                                <a href="/">Anasayfa</a> -</li>
+                            <li>{{ category.name }} ait haberler</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+            <!-- Breadcrumb Area End Here -->
+            <!-- Gallery Page Area Start Here -->
+            <section class="bg-body section-space-default">
+                <div class="container menu-list-wrapper">
+                    <div class="row zoom-gallery menu-list category-news-grid">
+                        {% for item in items %}
+                        <div class="col-lg-4 col-md-6 col-sm-6 col-12 menu-item category-news-col {% if forloop.counter > 6 %}hidden{% endif %}">
+                            <article class="gallery-layout-1 mb-40 border-bottom pb-10 category-news-card">
+                                <div class="popup-icon-hover img-overlay-hover mb-30 category-news-media">
+                                    {% with first_image=item.images.first first_video=item.videos.first %}
+                                        {% if first_image %}
+                                            {% thumbnail first_image.image "category" crop="center" as im %}
+                                            <a class="category-news-link" href="{{ item.get_absolute_url }}">
+                                                <img src="{{ im.url }}" alt="{{ item.name }}" class="width-100 img-fluid rounded ">
+                                            </a>
+                                        {% elif first_video and first_video.youtube_url %}
+                                            <iframe src="{{ first_video.get_embed_url }}" width="310" height="206" style="border:0;position:relative;z-index:5;pointer-events:auto;" allowfullscreen allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                                        {% elif first_video and first_video.video_file %}
+                                            <video class="img-fluid" style="border:0;position:relative;z-index:5;pointer-events:auto;" controls preload="metadata">
+                                                <source src="{{ first_video.video_file.url }}" type="video/mp4">
+                                                Tarayiciniz video etiketini desteklemiyor.
+                                            </video>
+                                        {% else %}
+                                            <a class="category-news-link" href="{{ item.get_absolute_url }}">
+                                                <img src="{% static 'img/news/news170.jpg' %}" alt="{{ item.name }}" class="width-100 img-fluid">
+                                            </a>
+                                        {% endif %}
+                                    {% endwith %}
+                                </div>
+                                <div class="topic-box-top-xs">
+                                    <div class="topic-box-sm color-cod-gray mb-20">{{ item.category.name }}</div>
+                                </div>
+                                <div class="post-date-dark">
+                                    <ul>
+                                        <li>
+                                            <span>Yazar - </span>
+                                            <a href="{% if item.author %}{{ item.author.get_absolute_url }}{% else %}#{% endif %}">
+                                                {% if item.author %}{{ item.author.name }}{% else %}Bölge Gazetesi{% endif %}
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <span>
+                                                <i class="fa fa-calendar" aria-hidden="true"></i>
+                                            </span>{{ item.published_date|date:"d M Y" }}</li>
+                                    </ul>
+                                </div>
+                                <h3 class="title-semibold-dark size-c22 category-news-title">
+                                    <a href="{{ item.get_absolute_url }}">{{ item.name }}</a>
+                                </h3>
+                            </article>
+                        </div>
+                        {% empty %}
+                        <div class="col-12">
+                            <div class="alert alert-info" role="alert">Bu kategoride henüz haber yok.</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                 <!-- daha fazla gör.. button -->
+                    {% if items|length > 6 %}
+                    <div class="row mt-30">
+                        <div class="col-12">
+                            <div class="loadmore text-center">
+                                <a href="#" class="btn-gtf-dtp-50">
+                                    <i class="fa fa-circle-o-notch fa-spinner fa-spin" aria-hidden="true"></i>Daha fazla gör ...</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </section>
+            <!-- Gallery Page Area End Here -->
+           
+           
+           
+    
+        
+        
+{% endblock  %}        
