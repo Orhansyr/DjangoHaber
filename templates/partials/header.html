@@ -98,15 +98,15 @@
                  {% comment %} -----  Menü Alanı --- {% endcomment %}
                                 <div class="col-lg-8 d-none d-lg-block position-static min-height-none">
                                     <div class="ne-main-menu nav-item dropdown-hover">
-                                        <nav id="dropdown " class="ne-main-menu dropdown-hover">
+                                        <nav id="dropdown" class="ne-main-menu dropdown-hover">
                                             <ul class="nav-menu">
                                                 <li class="nav-item {% if '/' == request.path %}  active{% endif %}" >
                                                     <a class="nav-link " href="/">Anasayfa</a>
                                                     
                                                 </li>
-                                                                                                                                     {% for menu in menus %}
-                                                                                                                                         {% include "partials/menu_alt.html" with  item=menu %}
-                                                                                                                                     {% endfor %}
+                                                                                                         {% for menu in menus %}
+                                                                                                {% include "partials/menu_alt.html" with  item=menu %}
+                                                                                                         {% endfor %}
                                         
                                             </ul>
                                         </nav>
@@ -151,25 +151,164 @@
                 </div>
             </header>
 
-             {% comment %} ---   Haber üst Akış  yazısı --- {% endcomment %}
-            <section class="container">
-                <div class="bg-body-color ml-15 pr-15 mb-10 mt-10">
-                    <div class="row no-gutters d-flex align-items-center">
-                        <div class="col-lg-2 col-md-3 col-sm-4 col-5">
-                            <div class="topic-box">Döviz Kurları</div>
-                        </div>
-                        <div class="col-lg-10 col-md-9 col-sm-8 col-7">
-                            <div class="feeding-text-light2">
-                                <ol id="sample" class="ticker">
-                                    
-                                    <li>
-                                        <a href="#">???</a>
-                                    </li>
-                                    
-                                </ol>
+            {% comment %} ---   DÖVİZ KURLARI --- {% endcomment %}
+            # TCMB verilerini header ticker'ında göstermek için context processor. Veriler öncelikle TCMB'nin gunluk XML kaynagindan çekilir, eksik veya bulunamayan veriler için TradingView API'si fallback olarak kullanılır. Sonuçlar 30 dakika boyunca önbellekte tutulur.
+            <style>
+                .finance-band {
+                    overflow: hidden;
+                    border-radius: 8px;
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    background: linear-gradient(90deg, #0b1220 0%, #172554 38%, #1e3a8a 65%, #0f172a 100%);
+                    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.35), inset 0 0 24px rgba(59, 130, 246, 0.2);
+                    height: 42px;
+                    display: flex;
+                    align-items: center;
+                }
+
+                .finance-band-track {
+                    display: flex;
+                    width: max-content;
+                    animation: finance-band-scroll 26s linear infinite;
+                    will-change: transform;
+                }
+
+                .finance-band-group {
+                    display: flex;
+                    align-items: center;
+                    flex-shrink: 0;
+                }
+
+                .finance-band-item {
+                    display: inline-flex;
+                    align-items: center;
+                    white-space: nowrap;
+                    font-size: 13px;
+                    color: #ffffff;
+                    padding: 0 16px;
+                    line-height: 1;
+                    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+                }
+
+                .finance-band-item strong {
+                    color: #bfdbfe;
+                    margin-right: 6px;
+                }
+
+                .finance-band-item.finance-usd strong { color: #38bdf8; }
+                .finance-band-item.finance-eur strong { color: #22c55e; }
+                .finance-band-item.finance-xau strong { color: #facc15; }
+                .finance-band-item.finance-bist100 strong { color: #fb7185; }
+                .finance-band-item.finance-policy strong { color: #a78bfa; }
+
+                .finance-band-sep {
+                    color: rgba(255, 255, 255, 0.45);
+                    font-size: 12px;
+                }
+
+                @keyframes finance-band-scroll {
+                    from { transform: translateX(0); }
+                    to { transform: translateX(-50%); }
+                }
+            </style>
+            <section class="container" id="band">
+                <div class="finance-band bg-body-color ml-15 pr-15 mb-10 mt-10" aria-label="Piyasa verileri akış bandı">
+                    {% if tcmb_ticker_items %}
+                        <div class="finance-band-track">
+                            <div class="finance-band-group">
+                                {% for metric in tcmb_ticker_items %}
+                                    <span class="finance-band-item finance-{{ metric.code|lower }}">
+                                        <strong>{{ metric.label }}:</strong> {{ metric.value }}
+                                    </span>
+                                    <span class="finance-band-sep">|</span>
+                                {% endfor %}
+                            </div>
+                            <div class="finance-band-group" aria-hidden="true">
+                                {% for metric in tcmb_ticker_items %}
+                                    <span class="finance-band-item finance-{{ metric.code|lower }}">
+                                        <strong>{{ metric.label }}:</strong> {{ metric.value }}
+                                    </span>
+                                    <span class="finance-band-sep">|</span>
+                                {% endfor %}
                             </div>
                         </div>
-                    </div>
+                    {% else %}
+                        <div class="finance-band-track">
+                            <div class="finance-band-group">
+                                <span class="finance-band-item">Piyasa verileri şu an alınamadı</span>
+                            </div>
+                        </div>
+                    {% endif %}
                 </div>
-            </section>
-            <!-- Haber üst Akış yazısı bitiş Here -->
+ 
+           </section>    
+         
+      
+<script>
+    (function () {
+        function isMobileWidth() {
+            return window.matchMedia('(max-width: 991.98px)').matches;
+        }
+
+        function closeAllSubmenus(root) {
+            var openItems = root.querySelectorAll('.dropdown.is-open, .dropdown-hover.is-open');
+            for (var i = 0; i < openItems.length; i++) {
+                openItems[i].classList.remove('is-open');
+                var link = openItems[i].querySelector(':scope > .dropdown-toggle');
+                if (link) {
+                    link.setAttribute('aria-expanded', 'false');
+                }
+            }
+        }
+
+        document.addEventListener('click', function (event) {
+            var navRoot = document.querySelector('.ne-main-menu .nav-menu');
+            if (!navRoot) {
+                return;
+            }
+
+            var toggle = event.target.closest('.dropdown > .dropdown-toggle, .dropdown-hover > .dropdown-toggle');
+            if (!toggle || !isMobileWidth()) {
+                if (isMobileWidth() && !event.target.closest('.ne-main-menu')) {
+                    closeAllSubmenus(navRoot);
+                }
+                return;
+            }
+
+            var parentItem = toggle.parentElement;
+            if (!parentItem) {
+                return;
+            }
+
+            var isOpen = parentItem.classList.contains('is-open');
+            if (isOpen) {
+                return;
+            }
+
+            event.preventDefault();
+            var willOpen = true;
+
+            var siblings = parentItem.parentElement ? parentItem.parentElement.children : [];
+            for (var i = 0; i < siblings.length; i++) {
+                if (siblings[i] !== parentItem) {
+                    siblings[i].classList.remove('is-open');
+                    var siblingToggle = siblings[i].querySelector(':scope > .dropdown-toggle');
+                    if (siblingToggle) {
+                        siblingToggle.setAttribute('aria-expanded', 'false');
+                    }
+                }
+            }
+
+            parentItem.classList.toggle('is-open', willOpen);
+            toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        window.addEventListener('resize', function () {
+            if (!isMobileWidth()) {
+                var navRoot = document.querySelector('.ne-main-menu .nav-menu');
+                if (navRoot) {
+                    closeAllSubmenus(navRoot);
+                }
+            }
+        });
+    })();
+</script>

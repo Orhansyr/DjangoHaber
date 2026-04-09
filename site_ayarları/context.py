@@ -1,8 +1,11 @@
 
 import json
+import re
+import xml.etree.ElementTree as ET
 from django.core.cache import cache
 from site_ayarları.models import SiteSettings
 from pages.models import Category, News, NewsImage
+import requests
 
 
 
@@ -162,11 +165,202 @@ def site_structured_data(request):
 
 
 
-# hava durumu verisini önbelleğe alarak tüm şablonlarda kullanılabilir hale getirir (header'da gösterilecek)
-
-import requests
 
 
+
+# TCMB verilerini header ticker'ında göstermek için context processor. 
+def _safe_float(value):
+    if value is None:
+        return None
+    cleaned = str(value).strip().replace(',', '.')
+    if not cleaned:
+        return None
+    try:
+        return float(cleaned)
+    except (ValueError, TypeError):
+        return None
+
+
+def _format_number(value, digits=4):
+    if value is None:
+        return None
+    text = f"{value:.{digits}f}"
+    return text.replace('.', ',')
+
+
+def _tv_scan_value(endpoint, symbol, columns):
+    payload = {
+        "symbols": {"tickers": [symbol], "query": {"types": []}},
+        "columns": columns,
+    }
+    response = requests.post(
+        f"https://scanner.tradingview.com/{endpoint}/scan",
+        json=payload,
+        timeout=8,
+        headers={"User-Agent": "Mozilla/5.0"},
+    )
+    response.raise_for_status()
+    data = response.json().get("data") or []
+    if not data:
+        return None
+    values = data[0].get("d") or []
+    if not values:
+        return None
+    return _safe_float(values[0])
+
+
+def _extract_tcmb_rates():
+    """TCMB gunluk XML kaynagindan USD, EUR ve XAU (ons) verilerini ceker."""
+    url = "https://www.tcmb.gov.tr/kurlar/today.xml"
+    response = requests.get(url, timeout=8)
+    response.raise_for_status()
+    root = ET.fromstring(response.content)
+
+    wanted_codes = {"USD": "ABD Doları", "EUR": "Euro", "XAU": "Altın Ons"}
+    parsed = {}
+
+    for currency in root.findall("Currency"):
+        code = (currency.attrib.get("CurrencyCode") or "").upper()
+        if code not in wanted_codes:
+            continue
+
+        # XAU icin Forex* alanlari bos olabilir; CrossRateUSD kullanilir.
+        raw_value = (
+            currency.findtext("ForexSelling")
+            or currency.findtext("ForexBuying")
+            or currency.findtext("BanknoteSelling")
+            or currency.findtext("BanknoteBuying")
+            or currency.findtext("CrossRateUSD")
+            or currency.findtext("CrossRateOther")
+        )
+        parsed[code] = _safe_float(raw_value)
+
+    items = []
+    for code in ("USD", "EUR", "XAU"):
+        value = parsed.get(code)
+        if value is not None:
+            unit = "USD" if code == "XAU" else "TL"
+            items.append({
+                "code": code,
+                "label": wanted_codes[code],
+                "value": f"{_format_number(value, digits=4)} {unit}",
+                "source": "TCMB",
+            })
+    return items
+
+
+def _extract_optional_tcmb_indicators():
+    """TCMB sayfalarinda bulunursa Politika Faizi ve BIST100 metriklerini yakalamayi dener."""
+    optional_items = []
+    search_urls = [
+        "https://www.tcmb.gov.tr",
+        "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Temel+Faaliyetler/Para+Politikasi",
+    ]
+
+    policy_regex = re.compile(r"Politika\s*Faizi[^\d%]*(\d+[\.,]?\d*)\s*%", re.IGNORECASE)
+    bist_regex = re.compile(r"BIST\s*100[^\d]*(\d{3,6}(?:[\.,]\d+)?)", re.IGNORECASE)
+
+    for url in search_urls:
+        try:
+            response = requests.get(url, timeout=6)
+            response.raise_for_status()
+            text = response.text
+
+            if not any(item.get("code") == "POLICY" for item in optional_items):
+                policy_match = policy_regex.search(text)
+                if policy_match:
+                    optional_items.append({
+                        "code": "POLICY",
+                        "label": "Politika Faizi",
+                        "value": f"{policy_match.group(1).replace('.', ',')}%",
+                        "source": "TCMB",
+                    })
+
+            if not any(item.get("code") == "BIST100" for item in optional_items):
+                bist_match = bist_regex.search(text)
+                if bist_match:
+                    optional_items.append({
+                        "code": "BIST100",
+                        "label": "BIST 100",
+                        "value": bist_match.group(1).replace('.', ','),
+                        "source": "TCMB",
+                    })
+
+            if len(optional_items) >= 2:
+                break
+        except Exception:
+            continue
+
+    return optional_items
+
+
+def _extract_market_fallbacks(existing_codes):
+    """TCMB kaynaginda bulunmayan XAU/BIST verilerini fallback olarak tamamlar."""
+    items = []
+
+    if "XAU" not in existing_codes:
+        try:
+            xau_value = _tv_scan_value("global", "OANDA:XAUUSD", ["close"])
+            if xau_value is not None:
+                items.append({
+                    "code": "XAU",
+                    "label": "Altın Ons",
+                    "value": f"{_format_number(xau_value, digits=4)} USD",
+                    "source": "TradingView",
+                })
+        except Exception:
+            pass
+
+    if "BIST100" not in existing_codes:
+        try:
+            bist_value = _tv_scan_value("turkey", "BIST:XU100", ["close"])
+            if bist_value is not None:
+                items.append({
+                    "code": "BIST100",
+                    "label": "BIST 100",
+                    "value": f"{_format_number(bist_value, digits=2)}",
+                    "source": "TradingView",
+                })
+        except Exception:
+            pass
+
+    return items
+
+
+def tcmb_piyasa_verileri(request):
+    """Header ticker icin TCMB kaynakli piyasa verilerini saglar."""
+    cache_key = "tcmb_ticker_items"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return {"tcmb_ticker_items": cached}
+
+    items = []
+    try:
+        items.extend(_extract_tcmb_rates())
+    except Exception:
+        items = []
+
+    # Politik faiz ve BIST100 sadece TCMB sayfasinda bulunursa eklenir.
+    try:
+        items.extend(_extract_optional_tcmb_indicators())
+    except Exception:
+        pass
+
+    existing_codes = {item.get("code") for item in items}
+    items.extend(_extract_market_fallbacks(existing_codes))
+
+    # Gosterim sirasini sabitle.
+    order = {"USD": 1, "EUR": 2, "XAU": 3, "POLICY": 4, "BIST100": 5}
+    items.sort(key=lambda x: order.get(x.get("code"), 99))
+
+    # Gecici hata durumunda cok uzun cache tutma.
+    cache.set(cache_key, items, 60 * 30)
+    return {"tcmb_ticker_items": items}
+# TCMB verilerini header ticker'ında göstermek için context processor. Veriler öncelikle TCMB'nin gunluk XML kaynagindan çekilir, eksik veya bulunamayan veriler için TradingView API'si fallback olarak kullanılır. Sonuçlar 30 dakika boyunca önbellekte tutulur.
+
+
+# ############################# ##############
+# HAVA DURUMU API'sinden veriyi çekip header'da göstermek için context processor
 def hava_durumu(request):
     api_key = '6ccf66b2e07949e4946171749260104'
     city = 'Bursa'  # Dinamik hale getirilebilir

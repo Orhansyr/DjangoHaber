@@ -90,6 +90,7 @@ TEMPLATES = [
                 "site_ayarları.context.site_structured_data",  # Her template'de `site_structured_data` değişkenini kullanılabilir hale getirir
                 "site_ayarları.context.site_categories",  # Her template'de `site_categories` değişkenini kullanılabilir hale getirir
                 "site_ayarları.context.hava_durumu",  # Header icin hava durumu verisi
+                "site_ayarları.context.tcmb_piyasa_verileri",  # Header ticker icin TCMB piyasa verileri
             ],
         },
     },

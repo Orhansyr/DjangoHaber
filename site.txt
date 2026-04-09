@@ -33,6 +33,6 @@ Sosyal medyada bir haber paylaşıldığında zengin görünmesi için
 
 15. Hava durumu bilgisi için "site_ayarları" APP içinde context.py içinde hava_durumu fonksiyonu kullandık. header.html de kullandık.
 
-
+16.menü için site_ayarları context eklendi. partials/menu_alt.html dropdown için.
 
  

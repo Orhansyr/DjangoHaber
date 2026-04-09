@@ -1,7 +1,7 @@
 
 {% if item.has_children %}
     <li class="nav-item dropdown dropdown-hover {% if item.get_absolute_url in request.path %}active{% endif %}">
-        <a href="{{ item.get_absolute_url }}" class="nav-link dropdown-toggle {% if item.get_absolute_url in request.path %}active{% endif %}" data-toggle="dropdown">
+        <a href="{{ item.get_absolute_url }}" class="nav-link dropdown-toggle {% if item.get_absolute_url in request.path %}active{% endif %}" aria-expanded="false">
             {{ item.name }}
         </a>
         <ul class="dropdown-menu">
