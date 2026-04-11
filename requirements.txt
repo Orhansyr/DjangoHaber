@@ -10,8 +10,10 @@ django-redis==6.0.0
 django-tinymce==5.0.0
 easy-thumbnails==2.10.1
 feedparser==6.0.12
+gunicorn==25.3.0
 idna==3.11
 mysqlclient==2.2.7
+packaging==26.0
 pillow==12.1.0
 redis==7.2.0
 requests==2.33.1

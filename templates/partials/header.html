@@ -34,8 +34,11 @@
     </ul>
 </div>
 
+{% comment %} 
+ Tarihi her zaman Türkçe gün/ay adlarıyla yazdır. 
+{% endcomment %}
 <script>
-    // Tarihi her zaman Türkçe gun/ay adlariyla yazdir.
+    
     (function () {
         var dateElement = document.getElementById('current_date');
         if (!dateElement) {
@@ -95,19 +98,50 @@
                                         </a>
                                     </div>
                                 </div>
-                 {% comment %} -----  Menü Alanı --- {% endcomment %}
+      {% comment %} ##### -----  Menü Alanı ----- ####### {% endcomment %}
                                 <div class="col-lg-8 d-none d-lg-block position-static min-height-none">
                                     <div class="ne-main-menu nav-item dropdown-hover">
                                         <nav id="dropdown" class="ne-main-menu dropdown-hover">
                                             <ul class="nav-menu">
                                                 <li class="nav-item {% if '/' == request.path %}  active{% endif %}" >
-                                                    <a class="nav-link " href="/">Anasayfa</a>
-                                                    
+                                                    <a class="nav-link " href="/">
+                                                        <i class="fa fa-home" aria-hidden="true" style="margin-right: 6px;"></i>
+                                                        Anasayfa
+                                                    </a>
                                                 </li>
-                                                                                                         {% for menu in menus %}
-                                                                                                {% include "partials/menu_alt.html" with  item=menu %}
-                                                                                                         {% endfor %}
-                                        
+                                                <li class="nav-item {% if '/kategori/bursa/' in request.path %}  active{% endif %}" >
+                                                    <a class="nav-link " href="/kategori/bursa/">
+                                                        <i class="fa fa-building" aria-hidden="true" style="margin-right: 6px;"></i>
+                                                        Bursa
+                                                    </a>
+                                                   </li>
+                                                   <li class="nav-item {% if '/kategori/mustafakemalpasa/' in request.path %}  active{% endif %}" >
+                                                    <a class="nav-link " href="/kategori/mustafakemalpasa/">
+                                                        <i class="fa fa-building" aria-hidden="true" style="margin-right: 6px;"></i>
+                                                        Mustafakemalpaşa
+                                                    </a>
+                                                   </li>
+                                                <li class="nav-item {% if 'borsa/' in request.path %}  active{% endif %}" >
+                                                    <a class="nav-link " href="/borsa/">
+                                                        <i class="fa fa-line-chart" aria-hidden="true" style="margin-right: 6px;"></i>
+                                                        Borsa
+                                                    </a>
+                                                </li>
+                                                <li class="nav-item dropdown dropdown-hover {% if 'kategoriler/' in request.path %}active{% endif %}">
+                                                    <a href="#" class="nav-link dropdown-toggle {% if '/kategoriler/' in request.path %}active{% endif %}" aria-expanded="false">
+                                                        <i class="fa fa-list-ul" aria-hidden="true" style="margin-right: 6px;"></i>
+                                                        Kategoriler
+                                                    </a>
+                                                 <ul class="dropdown-menu">
+                                                 {% for menu in menus %}
+                                                    {% include "partials/menu_alt.html" with  item=menu %}
+                                                 {% endfor %}
+                                                    </ul>
+
+                                                    
+                                                
+                                                    
+                                               </li>
                                             </ul>
                                         </nav>
                                     </div>
@@ -151,8 +185,206 @@
                 </div>
             </header>
 
-            {% comment %} ---   DÖVİZ KURLARI --- {% endcomment %}
-            # TCMB verilerini header ticker'ında göstermek için context processor. Veriler öncelikle TCMB'nin gunluk XML kaynagindan çekilir, eksik veya bulunamayan veriler için TradingView API'si fallback olarak kullanılır. Sonuçlar 30 dakika boyunca önbellekte tutulur.
+        {% comment %} ---##   MODERN DROPDOWN MENÜ STİLLERİ  --- ##{% endcomment %}
+            <style>
+                /* Modern Dropdown Menü Stilleri */
+                .ne-main-menu .nav-menu .dropdown-menu {
+                    background: linear-gradient(145deg, #1a1d2e 0%, #16213e 100%);
+                    border: 1px solid rgba(102, 126, 234, 0.2);
+                    border-radius: 12px;
+                    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(102, 126, 234, 0.1);
+                    padding: 16px 0;
+                    margin-top: 8px;
+                    min-width: 320px;
+                    opacity: 0;
+                    visibility: hidden;
+                    transform: translateY(-15px);
+                    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                    overflow: hidden;
+                }
+
+                /* Desktop hover için dropdown açma */
+                @media (min-width: 992px) {
+                    .ne-main-menu .nav-menu .dropdown-hover:hover > .dropdown-menu,
+                    .ne-main-menu .nav-menu .dropdown:hover > .dropdown-menu {
+                        opacity: 1;
+                        visibility: visible;
+                        transform: translateY(0);
+                    }
+                }
+
+                /* Mobil için açık durum */
+                .ne-main-menu .nav-menu .dropdown.is-open > .dropdown-menu,
+                .ne-main-menu .nav-menu .dropdown-hover.is-open > .dropdown-menu {
+                    opacity: 1;
+                    visibility: visible;
+                    transform: translateY(0);
+                }
+
+                /* Dropdown item stilleri */
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item {
+                    margin: 0;
+                    padding: 0;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                }
+
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item:last-child {
+                    border-bottom: none;
+                }
+
+                .ne-main-menu .nav-menu .dropdown-menu .nav-link {
+                    display: flex;
+                    align-items: center;
+                    padding: 14px 28px;
+                    color: #f8fafc;
+                    font-weight: 500;
+                    font-size: 15px;
+                    transition: all 0.2s ease;
+                    position: relative;
+                    text-decoration: none;
+                    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+                }
+
+                .ne-main-menu .nav-menu .dropdown-menu .nav-link::before {
+                    content: '';
+                    position: absolute;
+                    left: 0;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    width: 3px;
+                    height: 0;
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    transition: height 0.3s ease;
+                    border-radius: 0 3px 3px 0;
+                }
+
+                .ne-main-menu .nav-menu .dropdown-menu .nav-link:hover {
+                    background: linear-gradient(90deg, rgba(102, 126, 234, 0.25) 0%, rgba(118, 75, 162, 0.15) 100%);
+                    color: #e0e7ff;
+                    padding-left: 32px;
+                }
+
+                .ne-main-menu .nav-menu .dropdown-menu .nav-link:hover::before {
+                    height: 28px;
+                }
+
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item.active .nav-link {
+                    background: linear-gradient(90deg, rgba(102, 126, 234, 0.3) 0%, rgba(118, 75, 162, 0.2) 100%);
+                    color: #f1f5f9;
+                    font-weight: 600;
+                }
+
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item.active .nav-link::before {
+                    height: 28px;
+                }
+
+                /* İç içe dropdown'lar için */
+                .ne-main-menu .nav-menu .dropdown-menu .dropdown-menu {
+                    left: 100%;
+                    top: 0;
+                    margin-top: 0;
+                    margin-left: 8px;
+                }
+
+                /* Dropdown toggle ikon */
+                .ne-main-menu .nav-menu .dropdown-toggle::after {
+                    display: inline-block;
+                    margin-left: 8px;
+                    vertical-align: middle;
+                    content: "";
+                    border-top: 5px solid;
+                    border-right: 4px solid transparent;
+                    border-left: 4px solid transparent;
+                    transition: transform 0.3s ease;
+                }
+
+                @media (min-width: 992px) {
+                    .ne-main-menu .nav-menu .dropdown-hover:hover > .dropdown-toggle::after,
+                    .ne-main-menu .nav-menu .dropdown:hover > .dropdown-toggle::after {
+                        transform: rotate(-180deg);
+                    }
+                }
+
+                .ne-main-menu .nav-menu .dropdown.is-open > .dropdown-toggle::after,
+                .ne-main-menu .nav-menu .dropdown-hover.is-open > .dropdown-toggle::after {
+                    transform: rotate(-180deg);
+                }
+
+                /* Alt menülerde sağa ok */
+                .ne-main-menu .nav-menu .dropdown-menu .dropdown-toggle::after {
+                    content: "";
+                    border-top: 4px solid transparent;
+                    border-bottom: 4px solid transparent;
+                    border-left: 5px solid;
+                    border-right: 0;
+                    margin-left: auto;
+                    transform: none;
+                }
+
+                /* Animasyon için */
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item {
+                    animation: slideInMenu 0.3s ease forwards;
+                    opacity: 0;
+                }
+
+                @media (min-width: 992px) {
+                    .ne-main-menu .nav-menu .dropdown-hover:hover > .dropdown-menu .nav-item,
+                    .ne-main-menu .nav-menu .dropdown:hover > .dropdown-menu .nav-item {
+                        animation: slideInMenu 0.3s ease forwards;
+                    }
+                }
+
+                .ne-main-menu .nav-menu .dropdown.is-open > .dropdown-menu .nav-item,
+                .ne-main-menu .nav-menu .dropdown-hover.is-open > .dropdown-menu .nav-item {
+                    animation: slideInMenu 0.3s ease forwards;
+                }
+
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item:nth-child(1) { animation-delay: 0.05s; }
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item:nth-child(2) { animation-delay: 0.1s; }
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item:nth-child(3) { animation-delay: 0.15s; }
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item:nth-child(4) { animation-delay: 0.2s; }
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item:nth-child(5) { animation-delay: 0.25s; }
+                .ne-main-menu .nav-menu .dropdown-menu .nav-item:nth-child(n+6) { animation-delay: 0.3s; }
+
+                @keyframes slideInMenu {
+                    from {
+                        opacity: 0;
+                        transform: translateX(-10px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateX(0);
+                    }
+                }
+
+                /* Kategoriler butonu hover efekti */
+                .ne-main-menu .nav-menu > li > .nav-link {
+                    position: relative;
+                    transition: all 0.3s ease;
+                }
+
+                .ne-main-menu .nav-menu > li > .nav-link::after {
+                    content: '';
+                    position: absolute;
+                    bottom: -2px;
+                    left: 50%;
+                    transform: translateX(-50%) scaleX(0);
+                    width: 80%;
+                    height: 3px;
+                    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+                    border-radius: 3px 3px 0 0;
+                    transition: transform 0.3s ease;
+                }
+
+                .ne-main-menu .nav-menu > li > .nav-link:hover::after,
+                .ne-main-menu .nav-menu > li.active > .nav-link::after {
+                    transform: translateX(-50%) scaleX(1);
+                }
+            </style>
+
+        {% comment %} ---##   DÖVİZ KURLARI  --- ##{% endcomment %}
+             {% comment %}
+               TCMB verilerini header ticker'ında göstermek için context processor. Veriler öncelikle TCMB'nin gunluk XML kaynagindan çekilir, eksik veya bulunamayan veriler için TradingView API'si fallback olarak kullanılır. Sonuçlar 30 dakika boyunca önbellekte tutulur. {% endcomment %}
             <style>
                 .finance-band {
                     overflow: hidden;

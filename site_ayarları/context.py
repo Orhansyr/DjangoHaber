@@ -168,7 +168,7 @@ def site_structured_data(request):
 
 
 
-# TCMB verilerini header ticker'ında göstermek için context processor. 
+# TCMB verilerini header ticker'ında göstermek için context processor. Veriler öncelikle TCMB'nin gunluk XML kaynagindan çekilir, eksik veya bulunamayan veriler için TradingView API'si fallback olarak kullanılır. Sonuçlar 30 dakika boyunca önbellekte tutulur. 
 def _safe_float(value):
     if value is None:
         return None
@@ -356,7 +356,120 @@ def tcmb_piyasa_verileri(request):
     # Gecici hata durumunda cok uzun cache tutma.
     cache.set(cache_key, items, 60 * 30)
     return {"tcmb_ticker_items": items}
-# TCMB verilerini header ticker'ında göstermek için context processor. Veriler öncelikle TCMB'nin gunluk XML kaynagindan çekilir, eksik veya bulunamayan veriler için TradingView API'si fallback olarak kullanılır. Sonuçlar 30 dakika boyunca önbellekte tutulur.
+
+#  TCMB verilerini header ticker'ında göstermek için context processor.
+########################################################################
+ 
+
+# Borsadaki (BIST) belirli hisse senetlerinin anlık verilerini çeken context processor. Bu fonksiyon her sayfada verilerin (borsa.html içinde) ulaşılabilir olmasını sağlar. Öğrenme Amacıyla Detaylı Yorumlanmıştır:
+def borsa_hisse_verileri(request):
+  
+    
+    # 1. Önbellekte (Cache) veri var mı kontrol ediyoruz.
+    # Her sayfa yüklendiğinde sürekli API'ye istek atmamak ve siteyi yavaşlatmamak için cache kullanıyoruz.
+    # Cache anahtarına versiyon ekliyoruz.
+    # Boylece onceki yapidan kalan eksik/yanlis cache verisi varsa yeni veriyle karismaz.
+    cache_key = "borsa_hisse_verileri_v2"
+    cached_data = cache.get(cache_key)
+    if cached_data is not None:
+        # Eğer veri daha önce çekilmiş ve süresi dolmamışsa direkt onu döndürüyoruz.
+        return {"borsa_hisse_listesi": cached_data}
+
+    # 2. Borsa İstanbul'daki tum hisse senetlerini çekiyoruz.
+    # TradingView Scanner API'de 'markets: ["turkey"]' ve 'types: ["stock"]' dediğimizde
+    # Türkiye pazarındaki hisse senedi enstrümanları listelenir.
+    # 'columns' alanı ise her kayıt için hangi verileri istediğimizi belirler.
+    payload = {
+        "filter": [
+            {
+                "left": "market_cap_basic",
+                "operation": "nempty",
+            }
+        ],
+        "options": {"lang": "tr"},
+        "markets": ["turkey"],
+        "symbols": {"query": {"types": ["stock"]}, "tickers": []},
+        "columns": ["name", "description", "close", "change", "volume"],
+    }
+
+    hisse_listesi = []
+
+    try:
+        # 3. HTTP POST isteği ile verileri çekiyoruz.
+        # scanner.tradingview.com adresindeki Türkiye (turkey) pazarı taranıyor.
+        url = "https://scanner.tradingview.com/turkey/scan"
+        # User-Agent başlığı ekleyerek bot engellemelerini geçmek hedeflenir.
+        headers = {"User-Agent": "Mozilla/5.0"}
+        
+        # requests.post() ile isteği atıyoruz; json parametresi Python sözlüğünü otomatik olarak JSON'a çevirir.
+        response = requests.post(url, json=payload, headers=headers, timeout=8)
+        
+        # Eğer bağlanamazsak veya 404/500 tarzı hata dönerse exception fırlatır, try-except blogu yakalar.
+        response.raise_for_status()
+        
+        # 4. Gelen JSON formatındaki API yanıtını ayıklıyoruz.
+        json_resp = response.json()
+        
+        # Veriler 'data' listesi altında gelir; her bir hisse için 'd' listesi,
+        # payload içinde yazdığımız sutunlarla aynı sırada verileri taşır.
+        data_list = json_resp.get("data", [])
+        
+        for item in data_list:
+            # item["d"] sırasıyla [name, description, close, change, volume] verileridir.
+            sutun_degerleri = item.get("d", [])
+            
+            if len(sutun_degerleri) >= 5:
+                # İlgili değerleri kendi değişkenlerimize alıyoruz.
+                sembol = (sutun_degerleri[0] or "").strip()
+
+                # Bazi kayitlarda description bos gelebilir.
+                # Bu durumda kullanicinin ekranda bos alan gormemesi icin sembolu da fallback olarak kullaniyoruz.
+                sirket_adi = (sutun_degerleri[1] or "").strip() or sembol or "Bilinmeyen Sirket"
+                son_fiyat = _safe_float(sutun_degerleri[2]) or 0.0
+                degisim = _safe_float(sutun_degerleri[3]) or 0.0
+                hacim = _safe_float(sutun_degerleri[4])
+                
+                # Değişimin yönüne göre CSS sınıfı ekliyoruz ki yeşil(artış), kırmızı(düşüş)
+                # veya nötr (sıfıra yakın hareket) şeklinde gösterilebilsin.
+                if degisim > 0:
+                    durum_class = "text-success"
+                elif degisim < 0:
+                    durum_class = "text-danger"
+                else:
+                    durum_class = "text-muted"
+                
+                # HTML'de kullanılacak alanları hazırlıyoruz.
+                # 'siralama_anahtari' sayesinde veriyi A'dan Z'ye Python tarafında sıralayabiliyoruz.
+                hisse_listesi.append({
+                    "sembol": sembol,
+                    "sirket_adi": sirket_adi,
+                    "gorunen_baslik": f"{sembol} - {sirket_adi}",
+                    "fiyat": f"{son_fiyat:.2f}".replace('.', ','),
+                    "degisim": f"{degisim:.2f}".replace('.', ','),
+                    "durum_class": durum_class,
+                    "hacim": _format_number(hacim, digits=0) if hacim is not None else "-",
+                    "siralama_anahtari": f"{sembol} {sirket_adi}".upper(),
+                })
+
+        # 5. Kullanıcının istediği gibi verileri A harfinden Z harfine sıralıyoruz.
+        # Önce sembol, sonra şirket adı dikkate alınır; böylece sayfada düzenli bir liste görünür.
+        hisse_listesi.sort(key=lambda hisse: hisse.get("siralama_anahtari", ""))
+
+        # Şablonda gereksiz veri taşımamak için yalnızca sıralama bittikten sonra bu geçici alanı siliyoruz.
+        for hisse in hisse_listesi:
+            hisse.pop("siralama_anahtari", None)
+
+    except Exception as e:
+        # Eğer bir hata oluşursa (int. yok, API değişmiş) sistemin çökmemesi için hatayı yutuyoruz ve boş listeye devam ediyoruz.
+        print(f"Hisse Senedi Çekme Hatası: {e}")
+
+    # 6. Veriyi Önbelleğe Alma (Cache)
+    # Kullanıcının istediği gibi veriyi 30 dakika boyunca saklıyoruz.
+    # Böylece her sayfa isteğinde yeniden harici API çağrısı yapılmaz.
+    cache.set(cache_key, hisse_listesi, 60 * 30)
+
+    # 7. Django şablonlarında {{ borsa_hisse_listesi }} değişkenine aktarıyoruz.
+    return {"borsa_hisse_listesi": hisse_listesi}
 
 
 # ############################# ##############

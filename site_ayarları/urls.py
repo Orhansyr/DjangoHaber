@@ -6,7 +6,7 @@ from .feeds import CategoryNewsFeed, LatestNewsFeed
 
 urlpatterns = [
     path("rss/", cache_page(60 * 60)(LatestNewsFeed()), name="rss_feed"),
-    path("rss/kategori/", cache_page(60 * 15)(CategoryNewsFeed()), name="rss_categories_feed"),
-    path("rss/kategori/<slug:slug>/", cache_page(60 * 15)(CategoryNewsFeed()), name="rss_category_feed"),
+    path("borsa/",views.borsa , name="borsa"),
+
     
 ]

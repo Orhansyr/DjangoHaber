@@ -91,6 +91,7 @@ TEMPLATES = [
                 "site_ayarları.context.site_categories",  # Her template'de `site_categories` değişkenini kullanılabilir hale getirir
                 "site_ayarları.context.hava_durumu",  # Header icin hava durumu verisi
                 "site_ayarları.context.tcmb_piyasa_verileri",  # Header ticker icin TCMB piyasa verileri
+                "site_ayarları.context.borsa_hisse_verileri",  # Borsa hisse senetleri verisi
             ],
         },
     },
@@ -110,12 +111,12 @@ if DATABASE_URL:
 else:
     DATABASES = {
         "default": {
-            "ENGINE": env.str("DB_ENGINE", default="django.db.backends.mysql"),
-            "NAME": env.str("DB_NAME", default="django6"),
-            "USER": env.str("DB_USER", default="add"),
-            "PASSWORD": env.str("DB_PASSWORD", default="123456"),
-            "HOST": env.str("DB_HOST", default="localhost"),
-            "PORT": env.str("DB_PORT", default="3306"),
+            "ENGINE": os.environ.get('DB_ENGINE', 'django.db.backends.mysql'),
+            "NAME": os.environ.get('DB_NAME'),
+            "USER":  os.environ.get('DB_USER'),
+            "PASSWORD": os.environ.get('DB_PASSWORD'),
+            "HOST": os.environ.get('DB_HOST'),
+            "PORT": os.environ.get('DB_PORT', '3306'),
             "OPTIONS": {
                 "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
                 "charset": "utf8mb3",
@@ -182,7 +183,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = "/static/"
-#STATIC_ROOT = BASE_DIR / "staticfiles"# collectstatic komutu ile tüm statik dosyaların kopyalanacağı dizin yayına çıkarken
+STATIC_ROOT = BASE_DIR / "staticfiles"# collectstatic komutu ile tüm statik dosyaların kopyalanacağı dizin yayına çıkarken
 STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
@@ -236,14 +237,24 @@ if DEBUG:
         }
     }
 else:
-    # Canlıya (Production) geçtiğinde Redis aktif olur
-    CACHES = {
-        "default": {
-            "BACKEND": "django_redis.cache.RedisCache",
-            "LOCATION": env('REDIS_URL'),
-            "OPTIONS": {
-                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+    redis_url = env.str("REDIS_URL", default="").strip()
+    if redis_url:
+        # Production'da Redis URL varsa Redis cache kullan.
+        CACHES = {
+            "default": {
+                "BACKEND": "django_redis.cache.RedisCache",
+                "LOCATION": redis_url,
+                "OPTIONS": {
+                    "CLIENT_CLASS": "django_redis.client.DefaultClient",
+                },
             }
         }
-    }
+    else:
+        # REDIS_URL eksikse uygulamanın açılması için process içi cache'e düş.
+        CACHES = {
+            "default": {
+                "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                "LOCATION": "fallback-cache",
+            }
+        }
 CACHE_TTL = 60 * 60 * 6

@@ -1,0 +1,63 @@
+
+
+services:
+  redis:
+    image: redis:alpine
+    container_name: redis_service
+    restart: always
+  db:
+    image: mysql:8.0
+    container_name: mysql_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  web:
+    build: .
+    container_name: django_haber_app
+    # Üretim ortamında gunicorn, yerelde runserver kullanabilirsin.
+    # Şimdilik yerelde denediğimiz için runserver bırakıyorum:
+    command: >
+      sh -c "
+      until python manage.py migrate --noinput; do
+        echo 'MySQL hazir degil, yeniden deneniyor...';
+        sleep 2;
+      done;
+      python manage.py runserver 0.0.0.0:8000
+      "
+    volumes:
+      - .:/app
+      - static_volume:/app/staticfiles
+      - ./media:/app/media
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx_proxy
+    ports:
+      - "8080:80" # Bilgisayarının 8080 portunu Nginx'e bağlar
+    volumes:
+      - ./nginx:/etc/nginx/conf.d # Bizim ayar dosyamızı Nginx'e verir
+      - static_volume:/app/staticfiles # Statik dosyaları Nginx görsün
+      - ./media:/app/media  # Resimleri Nginx görsün
+    depends_on:
+      - web
+
+volumes:
+  mysql_data:
+  static_volume:

@@ -91,6 +91,13 @@ def authors(request, slug):
     return render(request, "authors.html", context)
 
 
+def contact(request):
+    context={}
+    return render(request, "contact.html", context)
+
+
+
+
 '''
 # RSS beslemesini çekmek ve haberleri göstermek için bir view fonksiyonu
 def feed(request):
